@@ -1,6 +1,8 @@
 // The AI race: Claude, Gemini and ChatGPT, each with an aggressive and a safe account of $100,000 of pretend money.
 let RACE = null;
 let RACE_STYLE = 'aggressive'; // which of the two races is shown in full
+let RACE_VIEW = location.hash === '#trades' ? 'trades' : 'accounts';
+const RACE_VIEWS = { accounts: 'Accounts', trades: 'Trades' };
 const RACE_STYLES = { aggressive: 'Aggressive', safe: 'Safe' };
 const RACE_COLORS = { claude: 'light-dark(#f47230, #e76624)', gemini: 'light-dark(#257de0, #338ced)', chatgpt: 'light-dark(#00b894, #00a888)' };
 
@@ -62,7 +64,7 @@ function raceCourseHtml(style) {
   const lanes = raceOf(style).map((p) => {
     const at = x(p.value);
     return `<div class="lane${p.started ? '' : ' waiting'}">
-      <a href="#/race" onclick="event.preventDefault();raceShow('${style}');$('race-${p.id}').scrollIntoView({behavior:'smooth'})">${esc(p.name)}</a>
+      <a href="#/race" onclick="event.preventDefault();RACE_STYLE='${style}';raceView('accounts');$('race-${p.id}').scrollIntoView({behavior:'smooth'})">${esc(p.name)}</a>
       <div class="lane-sea"><i style="left:${Math.min(from, at).toFixed(1)}%;width:${Math.abs(at - from).toFixed(1)}%;border-color:${RACE_COLORS[p.ai]};"></i>
         <svg viewBox="0 0 30 30" style="left:${at.toFixed(1)}%;color:${RACE_COLORS[p.ai]};" aria-hidden="true"><path d="M14 2v18H4z" fill="currentColor"/><path d="M16.5 7v13H24z" fill="currentColor" opacity=".6"/><path d="M3 22h24l-4 6H7z" fill="var(--ink)"/></svg></div>
       <span>${p.started ? `${raceMoney(p.value)}<small class="${pnlClass(Math.round(p.gain * 10))}">${fmtPct(p.gain)}</small>${p.out ? '<small>Out</small>' : ''}` : `<small>${p.connected ? 'Ready' : 'Not connected'}</small>`}</span>
@@ -211,6 +213,37 @@ function racePlayerHtml(p) {
     ${earlier.length ? `<details class="race-more"><summary>Earlier decisions</summary>${earlier.map(raceRoundHtml).join('')}</details>` : ''}</section>`;
 }
 
+// ---------------------------------------------------------------------------
+// Trades
+// ---------------------------------------------------------------------------
+
+function raceTradeHtml(t) {
+  const p = RACE.accounts.find((a) => a.id === t.account), open = t.action === 'open', inwards = open ? t.amount < 0 : t.amount >= 0;
+  const did = open ? (inwards ? 'Opened' : 'Bought') : (!inwards || t.reason.startsWith('Expired') ? 'Closed' : 'Sold');
+  const result = t.pnl === null ? '' : `<b class="${pnlClass(Math.round(t.pnl))}">${fmtWhole(t.pnl, 'USD')}</b>${open ? ' so far' : ''}`;
+  const [cls, verdict] = RACE_OUTCOME[t.outcome] || ['trim', 'Verdict to come'];
+  return `<article class="trade">
+      <div><p class="trade-who"><i class="legend-dot" style="background:${RACE_COLORS[p.ai]};"></i> ${esc(p.name)}</p>
+        <h3>${did} ${esc(t.ticker)}</h3>
+        <p>${esc(t.name)}</p>
+        <p class="hint">${raceMoney(Math.abs(t.amount))} ${inwards ? 'received' : 'paid'}${result ? `, ${result}` : ''}</p></div>
+      <div>${t.title ? `<h3>${esc(t.title)}</h3>` : ''}
+        ${open ? `<p>${esc(t.why)}</p>
+        <p class="hint">Expects ${t.target ? `${esc(t.ticker)} at ${fmtPrice(t.target, 'USD')}` : 'this'} by ${fmtDay(t.by, true)}. <b>Wrong if:</b> ${esc(t.wrong_if)}</p>`
+    : `<p>${esc(t.reason || 'No reason given.')}</p>
+        <p class="hint"><span class="badge ${cls}">${verdict}</span> ${esc(t.lesson)} Held since ${localDay(t.opened)}.</p>`}</div>
+    </article>`;
+}
+
+function raceTradesHtml() {
+  const list = RACE.trades.filter((t) => t.account.endsWith(`-${RACE_STYLE}`));
+  if (!list.length) return '<div class="plate"><p>No trades yet.</p></div>';
+  const byDay = (some) => [...new Set(some.map((t) => localDay(t.at)))].map((day) => `<h2 class="trade-day">${day}</h2>${some.filter((t) => localDay(t.at) === day).map(raceTradeHtml).join('')}`).join('');
+  const recent = list.slice(0, 40), older = list.slice(40);
+  return `<div class="plate"><p class="subtitle">${list.length} trade${list.length === 1 ? '' : 's'} in the ${RACE_STYLE} accounts, newest first, with the reason each AI gave when it made them.</p>
+    ${byDay(recent)}${older.length ? `<details class="race-more"><summary>${older.length} earlier</summary>${byDay(older)}</details>` : ''}</div>`;
+}
+
 const RACE_GOAL = {
   aggressive: () => 'The biggest account at the end wins. Large swings are fine.',
   safe: () => `The biggest account at the end wins, but one that ever falls ${RACE.safe_fall}% below its highest value is out.`,
@@ -221,19 +254,27 @@ function raceShow(style) {
   renderRace();
 }
 
+function raceView(view) {
+  RACE_VIEW = view;
+  history.replaceState(null, '', view === 'trades' ? '#trades' : location.pathname);
+  renderRace();
+}
+
+const racePills = (all, now, call) => `<div class="pills">${Object.entries(all).map(([id, name]) => `<button type="button" class="pill ${id === now ? 'active' : ''}" aria-pressed="${id === now}" onclick="${call}('${id}')">${name}</button>`).join('')}</div>`;
+
 function renderRace() {
   const open = [...document.querySelectorAll('#viewRace details')].map((d) => d.open);
   const same = document.querySelectorAll('#viewRace details').length;
-  const from = renderRace._style;
-  renderRace._style = RACE_STYLE;
+  const from = renderRace._shown, shown = `${RACE_VIEW} ${RACE_STYLE}`;
+  renderRace._shown = shown;
   $('viewRace').innerHTML = `
     <div class="sea"><h1 class="lead">${raceLead()}</h1>
       <p>Pretend money at real prices, until ${fmtDay(RACE.end, true)}. ${raceNextText()}</p>
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>
       ${RACE.at ? `<p class="hint">Prices from ${fmtWhen(RACE.at)}.</p>` : ''}</div>
-    <div class="race-bar"><div class="pills">${Object.entries(RACE_STYLES).map(([id, name]) => `<button type="button" class="pill ${id === RACE_STYLE ? 'active' : ''}" aria-pressed="${id === RACE_STYLE}" onclick="raceShow('${id}')">${name}</button>`).join('')}</div><p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
-    ${raceChartHtml()}
-    <div class="race-players">${raceOrder(raceOf(RACE_STYLE)).map(racePlayerHtml).join('')}</div>
+    <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}<p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
+    ${RACE_VIEW === 'trades' ? raceTradesHtml() : `${raceChartHtml()}
+    <div class="race-players">${raceOrder(raceOf(RACE_STYLE)).map(racePlayerHtml).join('')}</div>`}
     <details class="race-more race-rules"><summary>How the race works</summary>
       <ul>
         <li>Each AI runs two accounts, each starting with ${raceMoney(RACE.start_cash)}, and picks a strategy for each: US stocks and funds, bought or shorted, and options on them.</li>
@@ -247,7 +288,7 @@ function renderRace() {
         <li>No real order is ever placed. This is an experiment, not investment advice.</li>
       </ul></details>`;
   const now = [...document.querySelectorAll('#viewRace details')];
-  if (now.length === same && from === RACE_STYLE) now.forEach((d, i) => { d.open = open[i]; });
+  if (now.length === same && from === shown) now.forEach((d, i) => { d.open = open[i]; });
   if (RACE.chart && $('raceSvg')) raceDay(-1);
 }
 

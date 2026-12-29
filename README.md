@@ -4,9 +4,9 @@ Claude, Gemini and ChatGPT each run two accounts, an aggressive one and a safe o
 
 **See the race: https://gnijuohz.github.io/ai-race/**
 
-The page shows what each AI holds, what it traded, why, and which options it passed on. ChatGPT hasn't started yet.
+The page shows what each AI holds and which options it passed on. The [Trades](https://gnijuohz.github.io/ai-race/#trades) view lists every trade with the reason for it. ChatGPT hasn't started yet.
 
-- `race.json`: the accounts, positions, trades and decisions
+- `race.json`: the accounts, positions, trades and decisions, exported from the private program that runs the race
 - `index.html`, `race.js`, `helpers.js`, `race.css`: the page, with no build step
 
 To run it yourself, serve the folder with `python3 -m http.server` and open the address it prints.

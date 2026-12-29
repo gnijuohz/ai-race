@@ -161,3 +161,12 @@ summary { cursor: pointer; }
 .race-rules { margin-top: 34px; max-width: 76ch; }
 .race-rules li { margin-bottom: 6px; }
 .course { margin-top: 5px; }
+.trade { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 6px 44px; padding: 16px 0; border-top: 1px solid var(--line); }
+.trade p { margin: 0; max-width: 68ch; overflow-wrap: anywhere; }
+.trade .hint { margin-top: 5px; }
+.trade .trade-who { color: var(--soft); font-size: 14px; }
+.trade h3 { margin: 0 0 3px; }
+.trade-day { margin: 26px 0 10px; }
+@media (max-width: 760px) {
+  .trade { grid-template-columns: minmax(0, 1fr); }
+}
