@@ -274,7 +274,7 @@ function renderRace() {
     <div class="sea"><h1 class="lead">${raceLead()}</h1>
       <p>Pretend money at real prices, until ${fmtDay(RACE.end, true)}. ${raceNextText()}</p>
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>
-      ${RACE.at ? `<p class="hint">Prices from ${fmtWhen(RACE.at)}.</p>` : ''}</div>
+      ${RACE.at ? `<p class="hint">${RACE.closing ? `Closing prices of ${fmtDay(RACE.at)}` : `Prices from ${fmtWhen(RACE.at)}`}.</p>` : ''}</div>
     <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}<p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
     ${RACE_VIEW === 'trades' ? raceTradesHtml() : `${raceChartHtml()}
     <div class="race-players">${raceOrder(raceOf(RACE_STYLE)).map(racePlayerHtml).join('')}</div>`}
@@ -283,9 +283,11 @@ function renderRace() {
         <li>Each AI runs two accounts, each starting with ${raceMoney(RACE.start_cash)}, and picks a strategy for each: US stocks and funds, bought or shorted, and options on them.</li>
         <li>A safe account may put at most 40% into one fund and 10% into one company, and can’t short shares without cover. It’s told to keep no more than about 10% in cash.</li>
         <li>They search the web, decide, and log the options they weighed: every trading day for the aggressive accounts, on Mondays and Thursdays for the safe ones. The exits they set are checked four times a day. Nothing is traded in the first hour after the US market opens.</li>
+        <li>Since 30 December 2026, each AI also sees what it found and passed on in its last five decisions. Before that, it saw only its positions and short notes, and could forget its own research. It’s also told to look into a stock before deciding on it.</li>
         <li>An aggressive account gets one extra look about an hour before the close if it, or a stock it holds, moved 5% or more since that day’s first look, or if one of its positions hit an exit. It can then reduce, close or set exits, but not buy anything new.</li>
         <li>Every trade needs a thesis: what they expect, by when, why, and what would prove them wrong. A new aggressive one also needs an exit price, or the reason it has none. When it closes, they say whether the thesis was right.</li>
         <li>They buy at the asking price, sell at the bid, and pay fees: $0.65 for each option contract, $1 for each order in shares. Some prices are up to 20 minutes old.</li>
+        <li>After the market closes, everything is valued once more at closing prices, and that is the day’s value on the chart. For an option, that is halfway between the last bid and ask in most cases. Nothing is bought or sold then.</li>
         <li>No borrowing, and no options that can lose more than the cash set aside for them.</li>
         <li>Dividends count, for the S&amp;P 500 too. Interest on cash and the cost of borrowing shares to short don’t.</li>
         <li>They all get the same information, and decide on their two accounts separately.</li>
