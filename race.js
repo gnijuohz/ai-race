@@ -159,6 +159,7 @@ function raceThesisHtml(p) {
       <dt>Why</dt><dd>${esc(t.why)}</dd>
       <dt>Expects</dt><dd>${t.target ? `${esc(p.ticker)} at ${fmtPrice(t.target, 'USD')}` : 'No price target,'} by ${fmtDay(t.by, true)}</dd>
       <dt>Wrong if</dt><dd>${esc(t.wrong_if)}</dd>
+      ${t.no_exit ? `<dt>No exit price</dt><dd>${esc(t.no_exit)}</dd>` : ''}
       ${p.updates.map((u) => `<dt>${fmtDay(u.day)}</dt><dd>${esc(u.text)}</dd>`).join('')}
       ${p.closed ? `<dt>Verdict</dt><dd><span class="badge ${cls}">${label}</span> ${esc(p.lesson)}</dd>` : ''}
     </dl>`;
@@ -189,7 +190,9 @@ function raceLogHtml(r) {
 
 function raceRoundHtml(r) {
   if (r.status === 'error') return `<div class="race-round"><b>${localDay(r.at)}</b><p>No decision: ${esc(r.error)}</p></div>`;
-  return `<div class="race-round"><b>${localDay(r.at)}</b><p>${esc(r.note || 'No note.')}</p>
+  return `<div class="race-round"><b>${localDay(r.at)}</b>
+    ${r.kind === 'late' ? `<p class="hint" style="margin:0 0 6px;"><b>Extra look before the close.</b> ${esc(r.alert.replaceAll('your first look', 'the first look'))}</p>` : ''}
+    <p>${esc(r.note || 'No note.')}</p>
     ${r.orders.length ? `<ul>${r.orders.map((o) => `<li>${o.done ? `${RACE_DID[o.action] || ''} ${esc(o.text)}` : `Refused${o.ticker ? ` (${esc(o.ticker)})` : ''}: ${esc(o.text)}`}</li>`).join('')}</ul>` : '<p class="hint" style="margin:0;">No trades.</p>'}
     ${raceLogHtml(r)}</div>`;
 }
@@ -280,7 +283,8 @@ function renderRace() {
         <li>Each AI runs two accounts, each starting with ${raceMoney(RACE.start_cash)}, and picks a strategy for each: US stocks and funds, bought or shorted, and options on them.</li>
         <li>A safe account may put at most 40% into one fund and 10% into one company, and can’t short shares without cover. It’s told to keep no more than about 10% in cash.</li>
         <li>They search the web, decide, and log the options they weighed: every trading day for the aggressive accounts, on Mondays and Thursdays for the safe ones. The exits they set are checked four times a day. Nothing is traded in the first hour after the US market opens.</li>
-        <li>Every trade needs a thesis: what they expect, by when, why, and what would prove them wrong. When it closes, they say whether the thesis was right.</li>
+        <li>An aggressive account gets one extra look about an hour before the close if it, or a stock it holds, moved 5% or more since that day’s first look, or if one of its positions hit an exit. It can then reduce, close or set exits, but not buy anything new.</li>
+        <li>Every trade needs a thesis: what they expect, by when, why, and what would prove them wrong. A new aggressive one also needs an exit price, or the reason it has none. When it closes, they say whether the thesis was right.</li>
         <li>They buy at the asking price, sell at the bid, and pay fees: $0.65 for each option contract, $1 for each order in shares. Some prices are up to 20 minutes old.</li>
         <li>No borrowing, and no options that can lose more than the cash set aside for them.</li>
         <li>Dividends count, for the S&amp;P 500 too. Interest on cash and the cost of borrowing shares to short don’t.</li>
