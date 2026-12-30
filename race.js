@@ -274,6 +274,8 @@ function raceMadeHtml(from, to) {
 const RACE_WEEK_PARTS = { well: 'Went well', badly: 'Went badly', change: 'Will change', kept: 'Kept its word?' };
 const RACE_QUARTER_PARTS = { summary: 'The quarter', best: 'Best decision', worst: 'Worst decision', pattern: 'Habits', strategy: 'Strategy', change: 'Will change' };
 const raceReviews = (kind, start) => RACE.reviews.filter((r) => r.kind === kind && r.start === start && r.account.endsWith(`-${RACE_STYLE}`));
+// The quarterly page is linked once it has a review to read
+const raceReviewed = () => RACE.reviews.some((r) => r.kind === 'quarter');
 const raceReviewText = (r, parts) => `<dl class="look">${Object.entries(parts).filter(([k]) => r.text[k]).map(([k, label]) => `<dt>${label}</dt><dd>${esc(r.text[k])}</dd>`).join('')}</dl>`;
 
 // A decision of a day on which the account traded nothing: one line, with the reason inside
@@ -290,8 +292,7 @@ function raceWeekHtml(monday, items, newest) {
   const count = items.filter((x) => x.action).length;
   return `<details class="week"${newest ? ' open' : ''}>
     <summary><h2>${fmtDay(monday)} to ${fmtDay(raceDaysOn(monday, 4), true)}</h2>${raceMadeHtml(monday, raceDaysOn(monday, 6))}<span class="hint">${count ? `${count} trade${count === 1 ? '' : 's'}` : 'No trades'}</span></summary>
-    ${looks.length ? `<div class="looks">${looks.map((r) => `<section class="race-round"><h3>${raceName(r.id)}’s week</h3>${r.own ? raceReviewText(r.own, RACE_WEEK_PARTS) : ''}${r.critics.map((c) => `<div class="critic"><h4>${raceName(c.account)} criticizes</h4><p>${esc(c.text[r.id])}</p></div>`).join('')}</section>`).join('')}</div>`
-    : newest ? '<p class="hint">After Friday’s close, each AI looks back on its week here and criticizes the others’.</p>' : ''}
+    ${looks.length ? `<div class="looks">${looks.map((r) => `<section class="race-round"><h3>${raceName(r.id)}’s week</h3>${r.own ? raceReviewText(r.own, RACE_WEEK_PARTS) : ''}${r.critics.map((c) => `<div class="critic"><h4>${raceName(c.account)} criticizes</h4><p>${esc(c.text[r.id])}</p></div>`).join('')}</section>`).join('')}</div>` : ''}
     ${days.map((day, i) => {
     const today = items.filter((x) => RACE_DAY(x) === day);
     return `<h3 class="trade-day">${new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</h3>
@@ -336,7 +337,7 @@ function renderRace() {
       <p>Pretend money at real prices, until ${fmtDay(RACE.end, true)}. ${raceNextText()}</p>
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>
       ${RACE.at ? `<p class="hint">${RACE.closing ? `Closing prices of ${fmtDay(RACE.at)}` : `Prices from ${fmtWhen(RACE.at)}`}.</p>` : ''}</div>
-    <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}<a href="quarters.html">Quarterly reviews</a><p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
+    <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}${raceReviewed() ? '<a href="quarters.html">Quarterly reviews</a>' : ''}<p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
     ${RACE_VIEW === 'trades' ? raceTradesHtml() : `${raceChartHtml()}
     <div class="race-players">${raceOrder(raceOf(RACE_STYLE)).map(racePlayerHtml).join('')}</div>`}
     <details class="race-more race-rules"><summary>How the race works</summary>
@@ -345,7 +346,7 @@ function renderRace() {
         <li>A safe account may put at most 40% into one fund and 10% into one company, and can’t short shares without cover. It’s told to keep no more than about 10% in cash.</li>
         <li>They search the web, decide, and log the options they weighed: every trading day for the aggressive accounts, on Mondays and Thursdays for the safe ones. The exits they set are checked four times a day. Nothing is traded in the first hour after the US market opens.</li>
         <li>Since 30 December 2026, each AI also sees what it found and passed on in its last five decisions. Before that, it saw only its positions and short notes, and could forget its own research. It’s also told to look into a stock before deciding on it.</li>
-        <li>After the last trading day of a week, each AI looks back on each account’s trades and decisions: what went well, what went badly, and one thing to change. It sees that change at every later decision, and says a week later whether it kept to it. After each quarter it writes a <a href="quarters.html">longer review</a>. No trades are made then.</li>
+        <li>After the last trading day of a week, each AI looks back on each account’s trades and decisions: what went well, what went badly, and one thing to change. It sees that change at every later decision, and says a week later whether it kept to it. After each quarter it writes a ${raceReviewed() ? '<a href="quarters.html">longer review</a>' : 'longer review'}. No trades are made then.</li>
         <li>Each AI also criticizes its rivals’ week, for you to read. That is the only time it sees their trades. The criticism isn’t shown to any AI, and the one who wrote it doesn’t remember it, so it can’t sway their decisions. They’re told not to look up this race or each other’s trades.</li>
         <li>An aggressive account gets one extra look about an hour before the close if it, or a stock it holds, moved 5% or more since that day’s first look, or if one of its positions hit an exit. It can then reduce, close or set exits, but not buy anything new.</li>
         <li>Every trade needs a thesis: what they expect, by when, why, and what would prove them wrong. A new aggressive one also needs an exit price, or the reason it has none. When it closes, they say whether the thesis was right.</li>
