@@ -164,6 +164,7 @@ summary { cursor: pointer; }
 .trade { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 6px 44px; padding: 16px 0; border-top: 1px solid var(--line); }
 .trade p { margin: 0; max-width: 68ch; overflow-wrap: anywhere; }
 .trade .hint { margin-top: 5px; }
+.trade ul { margin: 7px 0 0; padding-left: 18px; }
 .trade .trade-who { color: var(--soft); font-size: 14px; }
 .trade h3 { margin: 0 0 3px; }
 .trade-day { margin: 26px 0 10px; }

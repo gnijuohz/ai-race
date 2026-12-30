@@ -188,12 +188,14 @@ function raceLogHtml(r) {
       <div><b>${esc(x.ticker)}</b> ${esc(x.idea)}<p>${esc(x.reason)}</p></div></div>`).join('')}</details>`;
 }
 
+const raceOrdersHtml = (orders) => `<ul>${orders.map((o) => `<li>${o.done ? `${RACE_DID[o.action] || ''} ${esc(o.text)}` : `Refused${o.ticker ? ` (${esc(o.ticker)})` : ''}: ${esc(o.text)}`}</li>`).join('')}</ul>`;
+
 function raceRoundHtml(r) {
   if (r.status === 'error') return `<div class="race-round"><b>${localDay(r.at)}</b><p>No decision: ${esc(r.error)}</p></div>`;
   return `<div class="race-round"><b>${localDay(r.at)}</b>
     ${r.kind === 'late' ? `<p class="hint" style="margin:0 0 6px;"><b>Extra look before the close.</b> ${esc(r.alert.replaceAll('your first look', 'the first look'))}</p>` : ''}
     <p>${esc(r.note || 'No note.')}</p>
-    ${r.orders.length ? `<ul>${r.orders.map((o) => `<li>${o.done ? `${RACE_DID[o.action] || ''} ${esc(o.text)}` : `Refused${o.ticker ? ` (${esc(o.ticker)})` : ''}: ${esc(o.text)}`}</li>`).join('')}</ul>` : '<p class="hint" style="margin:0;">No trades.</p>'}
+    ${r.orders.length ? raceOrdersHtml(r.orders) : '<p class="hint" style="margin:0;">No trades.</p>'}
     ${raceLogHtml(r)}</div>`;
 }
 
@@ -238,12 +240,36 @@ function raceTradeHtml(t) {
     </article>`;
 }
 
+// The decisions of days on which an account traded nothing, so that such a day doesn't look as if nothing ran.
+// Days are compared in UTC, where one US trading day is always one date.
+function raceQuiet(p) {
+  const day = (x) => x.at.slice(0, 10);
+  const traded = new Set(RACE.trades.filter((t) => t.account === p.id).map(day));
+  const quiet = p.rounds.filter((r) => !traded.has(day(r)));
+  const decided = new Set(quiet.filter((r) => r.status === 'ok').map(day));
+  // A failed try counts only if no other try that day worked, and then once
+  return quiet.filter((r, i) => r.status === 'ok' || (!decided.has(day(r)) && quiet.findIndex((x) => day(x) === day(r)) === i))
+    .map((r) => ({ ...r, account: p.id, quiet: true }));
+}
+
+function raceQuietHtml(r) {
+  const p = RACE.accounts.find((a) => a.id === r.account), failed = r.status === 'error';
+  return `<article class="trade">
+      <div><p class="trade-who"><i class="legend-dot" style="background:${RACE_COLORS[p.ai]};"></i> ${esc(p.name)}</p>
+        <h3>${failed ? 'No decision' : 'No trades'}</h3>
+        ${r.kind === 'late' ? '<p class="hint">Extra look before the close</p>' : ''}</div>
+      <div><p>${failed ? `It was asked, but ${esc(r.error)}` : esc(r.note || 'No reason given.')}</p>
+        ${r.orders.length ? raceOrdersHtml(r.orders) : ''}</div>
+    </article>`;
+}
+
 function raceTradesHtml() {
-  const list = RACE.trades.filter((t) => t.account.endsWith(`-${RACE_STYLE}`));
+  const trades = RACE.trades.filter((t) => t.account.endsWith(`-${RACE_STYLE}`));
+  const list = [...trades, ...raceStarted(RACE_STYLE).flatMap(raceQuiet)].sort((a, b) => new Date(b.at) - new Date(a.at));
   if (!list.length) return '<div class="plate"><p>No trades yet.</p></div>';
-  const byDay = (some) => [...new Set(some.map((t) => localDay(t.at)))].map((day) => `<h2 class="trade-day">${day}</h2>${some.filter((t) => localDay(t.at) === day).map(raceTradeHtml).join('')}`).join('');
+  const byDay = (some) => [...new Set(some.map((t) => localDay(t.at)))].map((day) => `<h2 class="trade-day">${day}</h2>${some.filter((t) => localDay(t.at) === day).map((t) => (t.quiet ? raceQuietHtml(t) : raceTradeHtml(t))).join('')}`).join('');
   const recent = list.slice(0, 40), older = list.slice(40);
-  return `<div class="plate"><p class="subtitle">${list.length} trade${list.length === 1 ? '' : 's'} in the ${RACE_STYLE} accounts, newest first, with the reason each AI gave when it made them.</p>
+  return `<div class="plate"><p class="subtitle">${trades.length} trade${trades.length === 1 ? '' : 's'} in the ${RACE_STYLE} accounts, newest first, with the reason each AI gave when it made them. Recent decisions not to trade are here too.</p>
     ${byDay(recent)}${older.length ? `<details class="race-more"><summary>${older.length} earlier</summary>${byDay(older)}</details>` : ''}</div>`;
 }
 
