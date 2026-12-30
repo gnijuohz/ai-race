@@ -167,7 +167,32 @@ summary { cursor: pointer; }
 .trade ul { margin: 7px 0 0; padding-left: 18px; }
 .trade .trade-who { color: var(--soft); font-size: 14px; }
 .trade h3 { margin: 0 0 3px; }
-.trade-day { margin: 26px 0 10px; }
+.trade-day { margin: 24px 0 10px; }
+.week { border-top: 1px solid var(--line); }
+.week[open] { padding-bottom: 30px; }
+.week > summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; padding: 16px 0; }
+.week > summary::-webkit-details-marker { display: none; }
+.week > summary h2, .week > summary .race-readout, .week > summary .hint { margin: 0; }
+.week > summary h2::before { content: "\25B8"; display: inline-block; width: 20px; color: var(--soft); font-size: 15px; }
+.week[open] > summary h2::before { content: "\25BE"; }
+.week > .hint { margin: 0; }
+.week .race-readout b.buy { color: var(--buy); }
+.week .race-readout b.danger-txt { color: var(--danger); }
+.subtitle + .week { margin-top: 14px; }
+.looks { display: grid; gap: 14px 22px; align-items: stretch; }
+@media (min-width: 761px) {
+  .looks { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+}
+.looks .race-round { margin: 0; padding: 14px 16px; }
+.looks h3 { margin: 0; }
+.look { margin: 0; }
+.look dt { margin-top: 10px; color: var(--soft); font-size: 14px; font-weight: 600; }
+.look dd { margin: 1px 0 0; max-width: 68ch; overflow-wrap: anywhere; }
+.quiet { border-top: 1px solid var(--line); }
+.quiet > summary { padding: 11px 0; }
+.quiet > p { margin: 0 0 14px; max-width: 76ch; overflow-wrap: anywhere; }
+.quiet > ul { margin: 0 0 14px; padding-left: 18px; }
+.quarter-facts { margin: 10px 0 4px; gap: 4px 22px; }
 @media (max-width: 760px) {
   .trade { grid-template-columns: minmax(0, 1fr); }
 }

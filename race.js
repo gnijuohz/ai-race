@@ -6,6 +6,9 @@ const RACE_VIEWS = { accounts: 'Accounts', trades: 'Trades' };
 const RACE_STYLES = { aggressive: 'Aggressive', safe: 'Safe' };
 const RACE_COLORS = { claude: 'light-dark(#f47230, #e76624)', gemini: 'light-dark(#257de0, #338ced)', chatgpt: 'light-dark(#00b894, #00a888)' };
 
+// quarters.html shares this file and shows its own page
+const showPage = () => (document.body.dataset.page === 'quarters' ? renderQuarters() : renderRace());
+
 async function loadRace() {
   try {
     const res = await fetch('race.json', { cache: 'no-cache' });
@@ -15,7 +18,7 @@ async function loadRace() {
     $('viewRace').innerHTML = `<div class="plate"><p style="margin:0;">${esc(e.message)}</p></div>`;
     return;
   }
-  renderRace();
+  showPage();
 }
 
 const raceMoney = (v) => fmtMoney(Math.round(v), 'USD').replace(/\.00$/, '');
@@ -240,37 +243,67 @@ function raceTradeHtml(t) {
     </article>`;
 }
 
-// The decisions of days on which an account traded nothing, so that such a day doesn't look as if nothing ran.
-// Days are compared in UTC, where one US trading day is always one date.
-function raceQuiet(p) {
-  const day = (x) => x.at.slice(0, 10);
-  const traded = new Set(RACE.trades.filter((t) => t.account === p.id).map(day));
-  const quiet = p.rounds.filter((r) => !traded.has(day(r)));
-  const decided = new Set(quiet.filter((r) => r.status === 'ok').map(day));
-  // A failed try counts only if no other try that day worked, and then once
-  return quiet.filter((r, i) => r.status === 'ok' || (!decided.has(day(r)) && quiet.findIndex((x) => day(x) === day(r)) === i))
-    .map((r) => ({ ...r, account: p.id, quiet: true }));
+const RACE_DAY = (x) => x.day || x.at.slice(0, 10); // in UTC, where one US trading day is always one date
+const raceName = (id) => { const p = RACE.accounts.find((a) => a.id === id); return `<i class="legend-dot" style="background:${RACE_COLORS[p.ai]};"></i> ${esc(p.name)}`; };
+
+function raceMonday(day) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7);
+  return d.toISOString().slice(0, 10);
 }
 
-function raceQuietHtml(r) {
-  const p = RACE.accounts.find((a) => a.id === r.account), failed = r.status === 'error';
-  return `<article class="trade">
-      <div><p class="trade-who"><i class="legend-dot" style="background:${RACE_COLORS[p.ai]};"></i> ${esc(p.name)}</p>
-        <h3>${failed ? 'No decision' : 'No trades'}</h3>
-        ${r.kind === 'late' ? '<p class="hint">Extra look before the close</p>' : ''}</div>
-      <div><p>${failed ? `It was asked, but ${esc(r.error)}` : esc(r.note || 'No reason given.')}</p>
-        ${r.orders.length ? raceOrdersHtml(r.orders) : ''}</div>
-    </article>`;
+function raceDaysOn(day, n) {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+// How much an account, or the S&P 500, made from the first to the last of these days, in percent
+function raceMade(id, from, to) {
+  const points = RACE.values[id] || [], after = points.filter(([d]) => d >= from && d <= to).at(-1);
+  const before = points.filter(([d]) => d < from).at(-1);
+  return after ? (after[1] / (before ? before[1] : RACE.start_cash) - 1) * 100 : null;
+}
+
+const racePct = (v) => (v === null ? '—' : `<b class="${pnlClass(Math.round(v * 10))}">${fmtPct(v)}</b>`);
+
+function raceMadeHtml(from, to) {
+  return `<span class="race-readout">${raceStarted(RACE_STYLE).map((p) => `<span>${raceName(p.id)} ${racePct(raceMade(p.id, from, to))}</span>`).join('')}<span>S&amp;P 500 ${racePct(raceMade('spy', from, to))}</span></span>`;
+}
+
+const RACE_WEEK_PARTS = { well: 'Went well', badly: 'Went badly', change: 'Will change', kept: 'Kept its word?' };
+const RACE_QUARTER_PARTS = { summary: 'The quarter', best: 'Best decision', worst: 'Worst decision', pattern: 'Habits', strategy: 'Strategy', change: 'Will change' };
+const raceReviews = (kind, start) => RACE.reviews.filter((r) => r.kind === kind && r.start === start && r.account.endsWith(`-${RACE_STYLE}`));
+const raceReviewText = (r, parts) => `<dl class="look">${Object.entries(parts).filter(([k]) => r.text[k]).map(([k, label]) => `<dt>${label}</dt><dd>${esc(r.text[k])}</dd>`).join('')}</dl>`;
+
+// A decision of a day on which the account traded nothing: one line, with the reason inside
+function raceQuietHtml(r, open) {
+  const failed = r.status === 'error';
+  return `<details class="quiet"${open ? ' open' : ''}><summary>${raceName(r.account)} <b>${failed ? 'No decision' : 'No trades'}</b>${r.kind === 'late' ? ' in an extra look before the close' : ''}</summary>
+    <p>${failed ? `It was asked, but ${esc(r.error)}` : esc(r.note || 'No reason given.')}</p>${r.orders.length ? raceOrdersHtml(r.orders) : ''}</details>`;
+}
+
+function raceWeekHtml(monday, items, newest) {
+  const looks = raceReviews('week', monday), days = [...new Set(items.map(RACE_DAY))];
+  const count = items.filter((x) => x.action).length;
+  return `<details class="week"${newest ? ' open' : ''}>
+    <summary><h2>${fmtDay(monday)} to ${fmtDay(raceDaysOn(monday, 4), true)}</h2>${raceMadeHtml(monday, raceDaysOn(monday, 6))}<span class="hint">${count ? `${count} trade${count === 1 ? '' : 's'}` : 'No trades'}</span></summary>
+    ${looks.length ? `<div class="looks">${looks.map((r) => `<section class="race-round"><h3>${raceName(r.account)} looks back</h3>${raceReviewText(r, RACE_WEEK_PARTS)}</section>`).join('')}</div>`
+    : newest ? '<p class="hint">Each AI looks back on its week here after Friday’s close.</p>' : ''}
+    ${days.map((day, i) => {
+    const today = items.filter((x) => RACE_DAY(x) === day);
+    return `<h3 class="trade-day">${new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' })}</h3>
+      ${today.filter((x) => x.action).map(raceTradeHtml).join('')}${today.filter((x) => !x.action).map((x) => raceQuietHtml(x, newest && i === 0)).join('')}`;
+  }).join('')}</details>`;
 }
 
 function raceTradesHtml() {
-  const trades = RACE.trades.filter((t) => t.account.endsWith(`-${RACE_STYLE}`));
-  const list = [...trades, ...raceStarted(RACE_STYLE).flatMap(raceQuiet)].sort((a, b) => new Date(b.at) - new Date(a.at));
-  if (!list.length) return '<div class="plate"><p>No trades yet.</p></div>';
-  const byDay = (some) => [...new Set(some.map((t) => localDay(t.at)))].map((day) => `<h2 class="trade-day">${day}</h2>${some.filter((t) => localDay(t.at) === day).map((t) => (t.quiet ? raceQuietHtml(t) : raceTradeHtml(t))).join('')}`).join('');
-  const recent = list.slice(0, 40), older = list.slice(40);
-  return `<div class="plate"><p class="subtitle">${trades.length} trade${trades.length === 1 ? '' : 's'} in the ${RACE_STYLE} accounts, newest first, with the reason each AI gave when it made them. Recent decisions not to trade are here too.</p>
-    ${byDay(recent)}${older.length ? `<details class="race-more"><summary>${older.length} earlier</summary>${byDay(older)}</details>` : ''}</div>`;
+  const mine = (list) => list.filter((x) => x.account.endsWith(`-${RACE_STYLE}`));
+  const trades = mine(RACE.trades), all = [...trades, ...mine(RACE.quiet)].sort((a, b) => RACE_DAY(b).localeCompare(RACE_DAY(a)) || new Date(b.at) - new Date(a.at));
+  if (!all.length) return '<div class="plate"><p>No trades yet.</p></div>';
+  const weeks = [...new Set(all.map((x) => raceMonday(RACE_DAY(x))))];
+  return `<div class="plate"><p class="subtitle">${trades.length} trade${trades.length === 1 ? '' : 's'} in the ${RACE_STYLE} accounts, week by week, with the reason each AI gave. Decisions not to trade are here too.</p>
+    ${weeks.map((w, i) => raceWeekHtml(w, all.filter((x) => raceMonday(RACE_DAY(x)) === w), i === 0)).join('')}</div>`;
 }
 
 const RACE_GOAL = {
@@ -280,7 +313,7 @@ const RACE_GOAL = {
 
 function raceShow(style) {
   RACE_STYLE = style;
-  renderRace();
+  showPage();
 }
 
 function raceView(view) {
@@ -301,7 +334,7 @@ function renderRace() {
       <p>Pretend money at real prices, until ${fmtDay(RACE.end, true)}. ${raceNextText()}</p>
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>
       ${RACE.at ? `<p class="hint">${RACE.closing ? `Closing prices of ${fmtDay(RACE.at)}` : `Prices from ${fmtWhen(RACE.at)}`}.</p>` : ''}</div>
-    <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}<p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
+    <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}<a href="quarters.html">Quarterly reviews</a><p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
     ${RACE_VIEW === 'trades' ? raceTradesHtml() : `${raceChartHtml()}
     <div class="race-players">${raceOrder(raceOf(RACE_STYLE)).map(racePlayerHtml).join('')}</div>`}
     <details class="race-more race-rules"><summary>How the race works</summary>
@@ -310,6 +343,7 @@ function renderRace() {
         <li>A safe account may put at most 40% into one fund and 10% into one company, and can’t short shares without cover. It’s told to keep no more than about 10% in cash.</li>
         <li>They search the web, decide, and log the options they weighed: every trading day for the aggressive accounts, on Mondays and Thursdays for the safe ones. The exits they set are checked four times a day. Nothing is traded in the first hour after the US market opens.</li>
         <li>Since 30 December 2026, each AI also sees what it found and passed on in its last five decisions. Before that, it saw only its positions and short notes, and could forget its own research. It’s also told to look into a stock before deciding on it.</li>
+        <li>After the last trading day of a week, each AI looks back on each account’s trades and decisions: what went well, what went badly, and one thing to change. It sees that change at every later decision, and says a week later whether it kept to it. After each quarter it writes a <a href="quarters.html">longer review</a>. No trades are made then.</li>
         <li>An aggressive account gets one extra look about an hour before the close if it, or a stock it holds, moved 5% or more since that day’s first look, or if one of its positions hit an exit. It can then reduce, close or set exits, but not buy anything new.</li>
         <li>Every trade needs a thesis: what they expect, by when, why, and what would prove them wrong. A new aggressive one also needs an exit price, or the reason it has none. When it closes, they say whether the thesis was right.</li>
         <li>They buy at the asking price, sell at the bid, and pay fees: $0.65 for each option contract, $1 for each order in shares. Some prices are up to 20 minutes old.</li>
@@ -326,7 +360,7 @@ function renderRace() {
 
 window.addEventListener('resize', () => {
   clearTimeout(loadRace._size);
-  loadRace._size = setTimeout(() => { if (RACE) renderRace(); }, 150);
+  loadRace._size = setTimeout(() => { if (RACE) showPage(); }, 150);
 });
 
 loadRace();
