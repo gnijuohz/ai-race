@@ -185,6 +185,9 @@ summary { cursor: pointer; }
 }
 .looks .race-round { margin: 0; padding: 14px 16px; }
 .looks h3 { margin: 0; }
+.critic { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.critic h4 { margin: 0; font: 600 14px/1.5 var(--ui); }
+.critic p { max-width: 68ch; overflow-wrap: anywhere; }
 .look { margin: 0; }
 .look dt { margin-top: 10px; color: var(--soft); font-size: 14px; font-weight: 600; }
 .look dd { margin: 1px 0 0; max-width: 68ch; overflow-wrap: anywhere; }
