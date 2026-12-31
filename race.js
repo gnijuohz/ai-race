@@ -1,4 +1,4 @@
-// The AI race: Claude, Gemini and ChatGPT, each with an aggressive and a safe account of $100,000 of pretend money.
+// The AI race: Claude and Gemini, each with an aggressive and a safe account of $100,000 of pretend money.
 let RACE = null;
 let RACE_STYLE = 'aggressive'; // which of the two races is shown in full
 let RACE_VIEW = location.hash === '#trades' ? 'trades' : 'accounts';
@@ -6,14 +6,15 @@ const RACE_VIEWS = { accounts: 'Accounts', trades: 'Trades' };
 const RACE_STYLES = { aggressive: 'Aggressive', safe: 'Safe' };
 const RACE_COLORS = { claude: 'light-dark(#f47230, #e76624)', gemini: 'light-dark(#257de0, #338ced)', chatgpt: 'light-dark(#00b894, #00a888)' };
 
-// quarters.html shares this file and shows its own page
-const showPage = () => (document.body.dataset.page === 'quarters' ? renderQuarters() : renderRace());
+// quarters.html and method.html share this file and show their own pages
+const showPage = () => ({ quarters: () => renderQuarters(), method: () => renderMethod() }[document.body.dataset.page] || renderRace)();
 
 async function loadRace() {
   try {
     const res = await fetch('race.json', { cache: 'no-cache' });
     if (!res.ok) throw new Error(`The race data did not load (${res.status}).`);
     RACE = await res.json();
+    RACE.accounts = RACE.accounts.filter((p) => p.started); // an AI shows up here once it trades
   } catch (e) {
     $('viewRace').innerHTML = `<div class="plate"><p style="margin:0;">${esc(e.message)}</p></div>`;
     return;
@@ -23,6 +24,8 @@ async function loadRace() {
 
 const raceMoney = (v) => fmtMoney(Math.round(v), 'USD').replace(/\.00$/, '');
 const raceOf = (style) => RACE.accounts.filter((p) => p.style === style);
+const raceModel = (ai) => RACE.models[ai][0];
+const raceModels = () => Object.keys(RACE.models).map((ai) => esc(raceModel(ai))).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const raceStarted = (style) => raceOf(style).filter((p) => p.started);
 // Best first; a safe account that fell too far can't win, so it goes behind the others
 const raceOrder = (list) => [...list].sort((a, b) => Boolean(b.started) - Boolean(a.started) || a.out - b.out || b.value - a.value);
@@ -40,7 +43,7 @@ function raceLead() {
     return both[0].value === both[1].value ? `${both[0].who} ${both[0].verb} both races with ${both[0].value}.` : `${both[0].who} ${both[0].verb} both races, with ${both[0].value} aggressive and ${both[1].value} safe.`;
   }
   if (both.length) return both.map((b) => `${b.who} ${b.verb} the ${b.style} race with ${b.value}.`).join(' ');
-  return `Three AIs, two accounts each, ${raceMoney(RACE.start_cash)} in every one. Who does best?`;
+  return `Two accounts each, ${raceMoney(RACE.start_cash)} in every one. Who does best?`;
 }
 
 function raceNextText() {
@@ -57,7 +60,7 @@ function raceNextText() {
   return `${[aggressive ? `The aggressive accounts decide next ${when(aggressive)}` : '', safe ? `${aggressive ? 'the' : 'The'} safe ones ${aggressive ? '' : 'decide next '}${when(safe)}` : ''].filter(Boolean).join(', ')}, if the US market is open.`;
 }
 
-// Three boats on one stretch of water: further right is more money
+// A boat for each AI on one stretch of water: further right is more money
 function raceCourseHtml(style) {
   const marks = [RACE.start_cash, RACE.spy, ...raceOf(style).map((p) => p.value)].filter((v) => v !== null);
   const room = Math.max(RACE.start_cash / 40, (Math.max(...marks) - Math.min(...marks)) * 0.14);
@@ -193,10 +196,11 @@ function raceLogHtml(r) {
 
 const raceOrdersHtml = (orders) => `<ul>${orders.map((o) => `<li>${o.done ? `${RACE_DID[o.action] || ''} ${esc(o.text)}` : `Refused${o.ticker ? ` (${esc(o.ticker)})` : ''}: ${esc(o.text)}`}</li>`).join('')}</ul>`;
 
-function raceRoundHtml(r) {
+function raceRoundHtml(r, ai) {
   if (r.status === 'error') return `<div class="race-round"><b>${localDay(r.at)}</b><p>No decision: ${esc(r.error)}</p></div>`;
   return `<div class="race-round"><b>${localDay(r.at)}</b>
     ${r.kind === 'late' ? `<p class="hint" style="margin:0 0 6px;"><b>Extra look before the close.</b> ${esc(r.alert.replaceAll('your first look', 'the first look'))}</p>` : ''}
+    ${RACE.models[ai].slice(1).includes(r.model) ? `<p class="hint" style="margin:0 0 6px;">Decided by ${esc(r.model)}, the backup, because the usual model gave no answer.</p>` : ''}
     <p>${esc(r.note || 'No note.')}</p>
     ${r.orders.length ? raceOrdersHtml(r.orders) : '<p class="hint" style="margin:0;">No trades.</p>'}
     ${raceLogHtml(r)}</div>`;
@@ -207,18 +211,19 @@ function racePlayerHtml(p) {
   const last = p.rounds[0], earlier = p.rounds.slice(1);
   if (!p.started) {
     return `<section class="race-player" id="race-${p.id}">${head}
-      <p class="subtitle">${p.connected ? 'Ready to start.' : `Not connected yet. It joins with ${raceMoney(RACE.start_cash)} in each account on the first trading day after it is.`}</p>${last ? raceRoundHtml(last) : ''}</section>`;
+      <p class="subtitle">${p.connected ? 'Ready to start.' : `Not connected yet. It joins with ${raceMoney(RACE.start_cash)} in each account on the first trading day after it is.`}</p>${last ? raceRoundHtml(last, p.ai) : ''}</section>`;
   }
   const against = p.spy_gain === null ? '' : ` The S&amp;P 500 did ${fmtPct(p.spy_gain)} in the same time.`;
   return `<section class="race-player" id="race-${p.id}">${head}
+    <p class="subtitle">${esc(raceModel(p.ai))}</p>
     <p class="subtitle"><b class="${pnlClass(Math.round(p.gain * 10))}">${fmtPct(p.gain)}</b> since ${fmtDay(p.started, true)}.${against} ${p.fall >= 0.05 ? `Its worst fall so far was ${p.fall.toFixed(1)}%.` : ''}</p>
     ${p.out ? `<p class="bet-why l3" style="margin:10px 0 0;">Out of the race: it fell ${RACE.safe_fall}% or more below its highest value.</p>` : ''}
     ${p.strategy ? `<h3 style="margin-top:16px;">${esc(p.strategy_name)}</h3><p style="margin:0 0 14px;">${esc(p.strategy)}</p>` : ''}
     <div>${p.positions.map(racePositionHtml).join('') || '<p class="subtitle">No open positions.</p>'}</div>
     <p class="race-cash"><span>Cash</span><span>${raceMoney(p.cash)}</span></p>
     ${p.closed.length ? `<details class="race-more"><summary>${p.closed.length} closed, ${fmtWhole(p.closed.reduce((s, x) => s + x.pnl, 0), 'USD')} together${p.judged.right + p.judged.wrong ? `. Thesis right in ${p.judged.right} of ${p.judged.right + p.judged.wrong}` : ''}</summary>${p.closed.map(racePositionHtml).join('')}</details>` : ''}
-    ${last ? raceRoundHtml(last) : ''}
-    ${earlier.length ? `<details class="race-more"><summary>Earlier decisions</summary>${earlier.map(raceRoundHtml).join('')}</details>` : ''}</section>`;
+    ${last ? raceRoundHtml(last, p.ai) : ''}
+    ${earlier.length ? `<details class="race-more"><summary>Earlier decisions</summary>${earlier.map((r) => raceRoundHtml(r, p.ai)).join('')}</details>` : ''}</section>`;
 }
 
 // ---------------------------------------------------------------------------
@@ -334,7 +339,7 @@ function renderRace() {
   renderRace._shown = shown;
   $('viewRace').innerHTML = `
     <div class="sea"><h1>The AI race</h1>
-      <p class="about">Three AIs trade US stocks and options to see who makes the most. Each account starts with ${raceMoney(RACE.start_cash)} of pretend money and trades at real prices until ${fmtDay(RACE.end, true)}.</p>
+      <p class="about">${raceModels()} trade US stocks and options to see who makes the most. Each account starts with ${raceMoney(RACE.start_cash)} of pretend money and trades at real prices until ${fmtDay(RACE.end, true)}. <a href="method.html">How it works</a></p>
       <h2 class="lead">${raceLead()}</h2>
       ${raceNextText() ? `<p>${raceNextText()}</p>` : ''}
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>
@@ -342,23 +347,7 @@ function renderRace() {
     <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}${raceReviewed() ? '<a href="quarters.html">Quarterly reviews</a>' : ''}<p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
     ${RACE_VIEW === 'trades' ? raceTradesHtml() : `${raceChartHtml()}
     <div class="race-players">${raceOrder(raceOf(RACE_STYLE)).map(racePlayerHtml).join('')}</div>`}
-    <details class="race-more race-rules"><summary>How the race works</summary>
-      <ul>
-        <li>Each AI runs two accounts, each starting with ${raceMoney(RACE.start_cash)}, and picks a strategy for each: US stocks and funds, bought or shorted, and options on them.</li>
-        <li>A safe account may put at most 40% into one fund and 10% into one company, and can’t short shares without cover. It’s told to keep no more than about 10% in cash.</li>
-        <li>They search the web, decide, and log the options they weighed: every trading day for the aggressive accounts, on Mondays and Thursdays for the safe ones. The exits they set are checked four times a day. Nothing is traded in the first hour after the US market opens.</li>
-        <li>Since 30 December 2026, each AI also sees what it found and passed on in its last five decisions. Before that, it saw only its positions and short notes, and could forget its own research. It’s also told to look into a stock before deciding on it.</li>
-        <li>After the last trading day of a week, each AI looks back on each account’s trades and decisions: what went well, what went badly, and one thing to change. It sees that change at every later decision, and says a week later whether it kept to it. After each quarter it writes a ${raceReviewed() ? '<a href="quarters.html">longer review</a>' : 'longer review'}. No trades are made then.</li>
-        <li>Each AI also criticizes its rivals’ week, for you to read. That is the only time it sees their trades. The criticism isn’t shown to any AI, and the one who wrote it doesn’t remember it, so it can’t sway their decisions. They’re told not to look up this race or each other’s trades.</li>
-        <li>An aggressive account gets one extra look about an hour before the close if it, or a stock it holds, moved 5% or more since that day’s first look, or if one of its positions hit an exit. It can then reduce, close or set exits, but not buy anything new.</li>
-        <li>Every trade needs a thesis: what they expect, by when, why, and what would prove them wrong. A new aggressive one also needs an exit price, or the reason it has none. When it closes, they say whether the thesis was right.</li>
-        <li>They buy at the asking price, sell at the bid, and pay fees: $0.65 for each option contract, $1 for each order in shares. Some prices are up to 20 minutes old.</li>
-        <li>After the market closes, everything is valued once more at closing prices, and that is the day’s value on the chart. For an option, that is halfway between the last bid and ask in most cases. Nothing is bought or sold then.</li>
-        <li>No borrowing, and no options that can lose more than the cash set aside for them.</li>
-        <li>Dividends count, for the S&amp;P 500 too. Interest on cash and the cost of borrowing shares to short don’t.</li>
-        <li>They all get the same information, and decide on their two accounts separately.</li>
-        <li>No real order is ever placed. This is an experiment, not investment advice.</li>
-      </ul></details>`;
+    <p class="race-method"><a href="method.html">How the race works</a></p>`;
   const now = [...document.querySelectorAll('#viewRace details')];
   if (now.length === same && from === shown) now.forEach((d, i) => { d.open = open[i]; });
   if (RACE.chart && $('raceSvg')) raceDay(-1);

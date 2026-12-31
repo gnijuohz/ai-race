@@ -147,7 +147,7 @@ summary { cursor: pointer; }
 .race-players { display: grid; gap: 40px 44px; align-items: start; padding-top: 30px; }
 .race-players > * { min-width: 0; }
 @media (min-width: 980px) {
-  .race-players { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .race-players { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
 }
 .race-player { padding: 0; scroll-margin-top: 16px; }
 .race-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
@@ -165,8 +165,17 @@ summary { cursor: pointer; }
 .race-log > p { margin: 6px 0 4px; }
 .race-option { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; padding: 9px 0; border-top: 1px solid var(--line); }
 .race-option .badge { justify-self: start; align-self: start; }
-.race-rules { margin-top: 34px; max-width: 76ch; }
-.race-rules li { margin-bottom: 6px; }
+.race-method { margin: 34px 0 0; }
+.method { max-width: 72ch; }
+.method h2 { margin: 34px 0 8px; }
+.method h2:first-child { margin-top: 0; }
+.method p { margin: 0 0 10px; }
+.method :is(ul, ol) { margin: 0 0 10px; padding-left: 22px; }
+.method li { margin-bottom: 6px; }
+.method-table { width: 100%; margin: 4px 0 14px; border-collapse: collapse; font-size: 14.5px; }
+.method-table :is(th, td) { padding: 9px 14px 9px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; font-weight: 400; }
+.method-table thead th { color: var(--soft); }
+.method-table tbody th { font-weight: 600; }
 .course { margin-top: 5px; }
 .trade { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 6px 44px; padding: 16px 0; border-top: 1px solid var(--line); }
 .trade p { margin: 0; max-width: 68ch; overflow-wrap: anywhere; }
