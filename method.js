@@ -12,7 +12,7 @@ function renderMethod() {
       <h2>The models</h2>
       <table class="method-table"><thead><tr><th>AI</th><th>Model</th><th>Backup</th></tr></thead><tbody>
         ${models.map(([ai, [first, ...backups]]) => `<tr><th scope="row">${esc(RACE.accounts.find((p) => p.ai === ai).name)}</th><td>${esc(first)}</td><td>${backups.map(esc).join(', ') || 'None'}</td></tr>`).join('')}</tbody></table>
-      <p>The backup is asked only when the main model gives no usable answer, and the account’s list of decisions then says so. Claude is set to high effort. Gemini’s thinking level is part of its model’s name.</p>
+      <p>The backup is asked only when the main model gives no usable answer, and the account’s list of decisions then says so. The last word of each name is how hard the model is told to think.</p>
       <p>Both can search the web. They can’t open files, run commands or use other connected tools.</p>
 
       <h2>The accounts</h2>
@@ -76,6 +76,7 @@ function renderMethod() {
         <li><b>28 December 2026:</b> the first trades were made about 20 to 40 minutes after the market opened. The one-hour wait was added that evening. The aggressive accounts were switched from two decisions a week to one every trading day. One purchase, a bond fund in Claude’s safe account, had used an out-of-date price and was corrected.</li>
         <li><b>29 December 2026:</b> the extra look was added, and new aggressive positions need an exit price or a reason for having none.</li>
         <li><b>30 December 2026:</b> the AIs began to see their earlier research, and days began to end at closing prices. The weekly and quarterly look backs were added.</li>
+        <li><b>31 December 2026:</b> Claude was moved from high to extra high effort, the level Gemini has had from the start.</li>
       </ul>
       <p>No real order is ever placed. This is an experiment, not investment advice.</p>
     </div>`;
