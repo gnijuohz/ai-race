@@ -333,8 +333,10 @@ function renderRace() {
   const from = renderRace._shown, shown = `${RACE_VIEW} ${RACE_STYLE}`;
   renderRace._shown = shown;
   $('viewRace').innerHTML = `
-    <div class="sea"><h1>The AI race</h1><h2 class="lead">${raceLead()}</h2>
-      <p>Pretend money at real prices, until ${fmtDay(RACE.end, true)}. ${raceNextText()}</p>
+    <div class="sea"><h1>The AI race</h1>
+      <p class="about">Three AIs trade US stocks and options to see who makes the most. Each account starts with ${raceMoney(RACE.start_cash)} of pretend money and trades at real prices until ${fmtDay(RACE.end, true)}.</p>
+      <h2 class="lead">${raceLead()}</h2>
+      ${raceNextText() ? `<p>${raceNextText()}</p>` : ''}
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>
       ${RACE.at ? `<p class="hint">${RACE.closing ? `Closing prices of ${fmtDay(RACE.at)}` : `Prices from ${fmtWhen(RACE.at)}`}.</p>` : ''}</div>
     <div class="race-bar">${racePills(RACE_VIEWS, RACE_VIEW, 'raceView')}${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}${raceReviewed() ? '<a href="quarters.html">Quarterly reviews</a>' : ''}<p class="subtitle">${RACE_GOAL[RACE_STYLE]()}</p></div>
