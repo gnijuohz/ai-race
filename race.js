@@ -333,7 +333,7 @@ function renderRace() {
   const from = renderRace._shown, shown = `${RACE_VIEW} ${RACE_STYLE}`;
   renderRace._shown = shown;
   $('viewRace').innerHTML = `
-    <div class="sea"><h1 class="lead">${raceLead()}</h1>
+    <div class="sea"><h1>The AI race</h1><h2 class="lead">${raceLead()}</h2>
       <p>Pretend money at real prices, until ${fmtDay(RACE.end, true)}. ${raceNextText()}</p>
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>
       ${RACE.at ? `<p class="hint">${RACE.closing ? `Closing prices of ${fmtDay(RACE.at)}` : `Prices from ${fmtWhen(RACE.at)}`}.</p>` : ''}</div>

@@ -13,7 +13,7 @@ function quarterAccountHtml(p, start, end) {
 function renderQuarters() {
   const players = raceStarted(RACE_STYLE);
   $('viewRace').innerHTML = `
-    <div class="sea"><h1 class="lead">Quarter by quarter</h1>
+    <div class="sea"><h1><a href="./">The AI race</a></h1><h2 class="lead">Quarter by quarter</h2>
       <p>How each account did, and what the AI that runs it says about it. <a href="./">Back to the race</a></p></div>
     <div class="race-bar">${racePills(RACE_STYLES, RACE_STYLE, 'raceShow')}</div>
     ${RACE.quarters.map(([start, end], i) => {
