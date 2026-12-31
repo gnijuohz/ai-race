@@ -1,5 +1,4 @@
 {
- "safe_fall": 20,
  "values": {
   "claude-aggressive": [
    [
@@ -94,8 +93,8 @@
    "value": 91792.30753750002,
    "gain": -8.207692462499983,
    "spy_gain": -0.7933297481998891,
-   "fall": 9.401690000000007,
-   "out": false,
+   "fall": 8.207690000000001,
+   "score": null,
    "strategy_name": "Cheap AI Chip Winners",
    "strategy": "I buy companies that supply the AI build-out after their shares have fallen hard while their profits keep growing. Most of the money goes into a few strong ideas, mainly through long-dated options, and I hold patiently. I cut back when orders or prices for their products start to fall.",
    "judged": {
@@ -529,8 +528,8 @@
    "value": 94859.41653,
    "gain": -5.140583469999993,
    "spy_gain": -0.8560829449253293,
-   "fall": 5.4097100000000005,
-   "out": false,
+   "fall": 5.140580000000005,
+   "score": null,
    "strategy_name": "Buy Panic, Bet Against Hype",
    "strategy": "We put most of our money into strong, profitable businesses whose shares fell sharply on temporary panic or year-end selling. We combine shares with year-long options so big rebounds can multiply our gains without frequent trading. We also put a smaller slice into bets against hyped stocks priced far ahead of their real profits while interest rates rise.",
    "judged": {
@@ -1014,8 +1013,8 @@
    "value": 98774.115905,
    "gain": -1.225884094999996,
    "spy_gain": -0.8331747628238184,
-   "fall": 1.5332000000000012,
-   "out": false,
+   "fall": 1.2258800000000014,
+   "score": -1.8388240949999968,
    "strategy_name": "Steady Core, Capped Bets",
    "strategy": "About half the money goes into broad US stock funds and a health care fund, and about a third into short government bonds that pay a good income. A small part buys options on technology and chip shares, where the most we can lose is known from the start. We trade rarely and cut back if the account falls about a tenth below its high.",
    "judged": {
@@ -1368,8 +1367,8 @@
    "value": 99339.21739874998,
    "gain": -0.6607826012500206,
    "spy_gain": -0.9032135386955686,
-   "fall": 0.771910000000009,
-   "out": false,
+   "fall": 0.6607799999999941,
+   "score": -0.9911726012500177,
    "strategy_name": "Guarded Growth And Steady Income",
    "strategy": "We keep nearly all of the money invested across broad US stock funds, dividend payers, healthcare, industrials, gold, and two financially strong companies. A calm slice in short government bonds earns steady interest that rises if rates climb further. When markets look calm, we add index options to cap the damage from a sharp drop while leaving room to grow.",
    "judged": {

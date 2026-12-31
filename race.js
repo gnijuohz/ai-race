@@ -27,20 +27,23 @@ const raceOf = (style) => RACE.accounts.filter((p) => p.style === style);
 const raceModel = (ai) => RACE.models[ai][0];
 const raceModels = () => Object.keys(RACE.models).map((ai) => esc(raceModel(ai))).join(', ').replace(/, ([^,]*)$/, ' and $1');
 const raceStarted = (style) => raceOf(style).filter((p) => p.started);
-// Best first; a safe account that fell too far can't win, so it goes behind the others
-const raceOrder = (list) => [...list].sort((a, b) => Boolean(b.started) - Boolean(a.started) || a.out - b.out || b.value - a.value);
+// The safe race is decided by a score, the gain minus half the worst fall; the aggressive one by money
+const raceScore = (v) => `${v <= -0.005 ? '-' : ''}${Math.abs(v).toFixed(2)}`;
+const raceRank = (p) => (p.style === 'safe' ? p.score : p.value);
+const raceOrder = (list) => [...list].sort((a, b) => Boolean(b.started) - Boolean(a.started) || raceRank(b) - raceRank(a));
 
 function raceLeader(style) {
   const list = raceOrder(raceStarted(style));
-  if (!list.length || list[0].out) return null;
-  const best = list.filter((p) => !p.out && Math.round(p.value) === Math.round(list[0].value)).map((p) => esc(p.name)).sort();
-  return { who: best.length > 1 ? `${best.slice(0, -1).join(', ')} and ${best.at(-1)}` : best[0], verb: best.length > 1 ? 'lead' : 'leads', style, value: `<b>${raceMoney(list[0].value)}</b>` };
+  if (!list.length) return null;
+  const shown = (p) => (style === 'safe' ? `a score of <b>${raceScore(p.score)}</b>` : `<b>${raceMoney(p.value)}</b>`);
+  const best = list.filter((p) => shown(p) === shown(list[0])).map((p) => esc(p.name)).sort();
+  return { who: best.length > 1 ? `${best.slice(0, -1).join(', ')} and ${best.at(-1)}` : best[0], verb: best.length > 1 ? 'lead' : 'leads', style, value: shown(list[0]) };
 }
 
 function raceLead() {
   const both = Object.keys(RACE_STYLES).map(raceLeader).filter(Boolean);
   if (both.length === 2 && both[0].who === both[1].who) {
-    return both[0].value === both[1].value ? `${both[0].who} ${both[0].verb} both races with ${both[0].value}.` : `${both[0].who} ${both[0].verb} both races, with ${both[0].value} aggressive and ${both[1].value} safe.`;
+    return `${both[0].who} ${both[0].verb} both races: the aggressive one with ${both[0].value}, the safe one with ${both[1].value}.`;
   }
   if (both.length) return both.map((b) => `${b.who} ${b.verb} the ${b.style} race with ${b.value}.`).join(' ');
   return `Two accounts each, ${raceMoney(RACE.start_cash)} in every one. Who does best?`;
@@ -53,7 +56,7 @@ function raceNextText() {
   if (!aggressive && !safe) return '';
   const when = (iso) => {
     const d = new Date(iso);
-    return `on ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;
+    return `on ${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })} at ${d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZoneName: 'short' })}`;
   };
   if (!RACE.accounts.some((p) => p.started)) return `The race starts ${when(aggressive || safe)}, if the US market is open.`;
   if (aggressive === safe) return `They all decide next ${when(safe)}, if the US market is open.`;
@@ -73,7 +76,7 @@ function raceCourseHtml(style) {
       <a href="#/race" onclick="event.preventDefault();RACE_STYLE='${style}';raceView('accounts');$('race-${p.id}').scrollIntoView({behavior:'smooth'})">${esc(p.name)}</a>
       <div class="lane-sea"><i style="left:${Math.min(from, at).toFixed(1)}%;width:${Math.abs(at - from).toFixed(1)}%;border-color:${RACE_COLORS[p.ai]};"></i>
         <svg viewBox="0 0 30 30" style="left:${at.toFixed(1)}%;color:${RACE_COLORS[p.ai]};" aria-hidden="true"><path d="M14 2v18H4z" fill="currentColor"/><path d="M16.5 7v13H24z" fill="currentColor" opacity=".6"/><path d="M3 22h24l-4 6H7z" fill="var(--ink)"/></svg></div>
-      <span>${p.started ? `${raceMoney(p.value)}<small class="${pnlClass(Math.round(p.gain * 10))}">${fmtPct(p.gain)}</small>${p.out ? '<small>Out</small>' : ''}` : `<small>${p.connected ? 'Ready' : 'Not connected'}</small>`}</span>
+      <span>${p.started ? `${raceMoney(p.value)}<small class="${pnlClass(Math.round(p.gain * 10))}">${fmtPct(p.gain)}</small>${p.score === null ? '' : `<small>score ${raceScore(p.score)}</small>`}` : `<small>${p.connected ? 'Ready' : 'Not connected'}</small>`}</span>
     </div>`;
   }).join('');
   const tag = (label, v) => `<div class="course buoy-tags"><span class="tag" style="${tagAt(x(v), `${label} ${raceMoney(v)}`)}">${label} <b>${raceMoney(v)}</b></span></div>`;
@@ -163,7 +166,7 @@ function raceThesisHtml(p) {
   const [cls, label] = RACE_OUTCOME[p.outcome] || ['trim', 'Verdict to come'];
   return `<dl class="facts race-thesis">
       <dt>Why</dt><dd>${esc(t.why)}</dd>
-      <dt>Expects</dt><dd>${t.target ? `${esc(p.ticker)} at ${fmtPrice(t.target, 'USD')}` : 'No price target,'} by ${fmtDay(t.by, true)}</dd>
+      <dt>Expects</dt><dd>${t.target ? `${esc(p.ticker)} at ${fmtPrice(t.target, 'USD')} by ${fmtDay(t.by, true)}` : `This by ${fmtDay(t.by, true)}, with no price target`}</dd>
       <dt>Wrong if</dt><dd>${esc(t.wrong_if)}</dd>
       ${t.no_exit ? `<dt>No exit price</dt><dd>${esc(t.no_exit)}</dd>` : ''}
       ${p.updates.map((u) => `<dt>${fmtDay(u.day)}</dt><dd>${esc(u.text)}</dd>`).join('')}
@@ -183,12 +186,12 @@ function racePositionHtml(p) {
 
 const RACE_DID = { open: 'Opened', close: 'Closed', change: 'Changed' };
 
-// What it found, and every option it weighed, taken or not
+// What it found, and every idea it weighed, taken or not
 function raceLogHtml(r) {
   const weighed = r.considered || [];
   if (!weighed.length && !r.findings) return '';
   const passed = weighed.filter((x) => !x.chose).length;
-  return `<details class="race-log"><summary>How it decided${weighed.length ? `: ${weighed.length} option${weighed.length === 1 ? '' : 's'} weighed, ${passed} passed on` : ''}</summary>
+  return `<details class="race-log"><summary>How it decided${weighed.length ? `: ${weighed.length} idea${weighed.length === 1 ? '' : 's'} weighed, ${passed} passed on` : ''}</summary>
     ${r.findings ? `<p><b>What it found:</b> ${esc(r.findings)}</p>` : ''}
     ${weighed.map((x) => `<div class="race-option"><span class="badge ${x.chose ? 'buy' : ''}">${x.chose ? 'Chose' : 'Passed'}</span>
       <div><b>${esc(x.ticker)}</b> ${esc(x.idea)}<p>${esc(x.reason)}</p></div></div>`).join('')}</details>`;
@@ -206,6 +209,9 @@ function raceRoundHtml(r, ai) {
     ${raceLogHtml(r)}</div>`;
 }
 
+// How an AI judged its own closed theses
+const raceVerdicts = (judged) => ['right', 'wrong', 'unclear'].filter((o) => judged[o]).map((o) => `${judged[o]} ${o}`).join(', ');
+
 function racePlayerHtml(p) {
   const head = `<div class="race-head"><h2><i class="legend-dot" style="background:${RACE_COLORS[p.ai]};"></i> ${esc(p.name)}</h2>${p.started ? `<div class="stat-num">${raceMoney(p.value)}</div>` : ''}</div>`;
   const last = p.rounds[0], earlier = p.rounds.slice(1);
@@ -216,12 +222,11 @@ function racePlayerHtml(p) {
   const against = p.spy_gain === null ? '' : ` The S&amp;P 500 did ${fmtPct(p.spy_gain)} in the same time.`;
   return `<section class="race-player" id="race-${p.id}">${head}
     <p class="subtitle">${esc(raceModel(p.ai))}</p>
-    <p class="subtitle"><b class="${pnlClass(Math.round(p.gain * 10))}">${fmtPct(p.gain)}</b> since ${fmtDay(p.started, true)}.${against} ${p.fall >= 0.05 ? `Its worst fall so far was ${p.fall.toFixed(1)}%.` : ''}</p>
-    ${p.out ? `<p class="bet-why l3" style="margin:10px 0 0;">Out of the race: it fell ${RACE.safe_fall}% or more below its highest value.</p>` : ''}
+    <p class="subtitle"><b class="${pnlClass(Math.round(p.gain * 10))}">${fmtPct(p.gain)}</b> since ${fmtDay(p.started, true)}.${against} ${p.fall >= 0.05 ? `Its worst fall so far was ${p.fall.toFixed(1)}%.` : ''}${p.score === null ? '' : ` Score: <b>${raceScore(p.score)}</b>.`}</p>
     ${p.strategy ? `<h3 style="margin-top:16px;">${esc(p.strategy_name)}</h3><p style="margin:0 0 14px;">${esc(p.strategy)}</p>` : ''}
     <div>${p.positions.map(racePositionHtml).join('') || '<p class="subtitle">No open positions.</p>'}</div>
     <p class="race-cash"><span>Cash</span><span>${raceMoney(p.cash)}</span></p>
-    ${p.closed.length ? `<details class="race-more"><summary>${p.closed.length} closed, ${fmtWhole(p.closed.reduce((s, x) => s + x.pnl, 0), 'USD')} together${p.judged.right + p.judged.wrong ? `. Thesis right in ${p.judged.right} of ${p.judged.right + p.judged.wrong}` : ''}</summary>${p.closed.map(racePositionHtml).join('')}</details>` : ''}
+    ${p.closed.length ? `<details class="race-more"><summary>${p.closed.length} closed, ${fmtWhole(p.closed.reduce((s, x) => s + x.pnl, 0), 'USD')} together${raceVerdicts(p.judged) ? `. Its own verdicts: ${raceVerdicts(p.judged)}` : ''}</summary>${p.closed.map(racePositionHtml).join('')}</details>` : ''}
     ${last ? raceRoundHtml(last, p.ai) : ''}
     ${earlier.length ? `<details class="race-more"><summary>Earlier decisions</summary>${earlier.map((r) => raceRoundHtml(r, p.ai)).join('')}</details>` : ''}</section>`;
 }
@@ -316,7 +321,7 @@ function raceTradesHtml() {
 
 const RACE_GOAL = {
   aggressive: () => 'The biggest account at the end wins. Large swings are fine.',
-  safe: () => `The biggest account at the end wins, but one that ever falls ${RACE.safe_fall}% below its highest value is out.`,
+  safe: () => 'The highest score at the end wins: the gain in percent, minus half of the worst fall.',
 };
 
 function raceShow(style) {
@@ -339,7 +344,7 @@ function renderRace() {
   renderRace._shown = shown;
   $('viewRace').innerHTML = `
     <div class="sea"><h1>The AI race</h1>
-      <p class="about">${raceModels()} trade US stocks and options to see who makes the most. Each account starts with ${raceMoney(RACE.start_cash)} of pretend money and trades at real prices until ${fmtDay(RACE.end, true)}. <a href="method.html">How it works</a></p>
+      <p class="about">${raceModels()} each run two accounts, an aggressive one and a safe one, until ${fmtDay(RACE.end, true)}. Each account started with ${raceMoney(RACE.start_cash)} of pretend money and trades US stocks and options at real prices. <a href="method.html">How it works</a></p>
       <h2 class="lead">${raceLead()}</h2>
       ${raceNextText() ? `<p>${raceNextText()}</p>` : ''}
       <div class="courses">${Object.keys(RACE_STYLES).map(raceCourseHtml).join('')}</div>

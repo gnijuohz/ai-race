@@ -1,12 +1,13 @@
 // Quarter by quarter: how each account did, and what its AI says about it. Loaded before race.js, which has the rest.
 function quarterAccountHtml(p, start, end) {
   const inside = RACE.trades.filter((t) => t.account === p.id && RACE_DAY(t) >= start && RACE_DAY(t) <= end);
-  const closed = inside.filter((t) => t.action === 'close'), right = closed.filter((t) => t.outcome === 'right').length, wrong = closed.filter((t) => t.outcome === 'wrong').length;
+  const closed = inside.filter((t) => t.action === 'close');
+  const verdicts = raceVerdicts(Object.fromEntries(['right', 'wrong', 'unclear'].map((o) => [o, closed.filter((t) => t.outcome === o).length])));
   const made = raceMade(p.id, start, end), spy = raceMade('spy', start, end), review = raceReviews('quarter', start).find((r) => r.account === p.id);
   return `<section class="race-player">
     <div class="race-head"><h2>${raceName(p.id)}</h2><div class="stat-num">${racePct(made)}</div></div>
     <dl class="facts quarter-facts"><dt>S&amp;P 500</dt><dd>${racePct(spy)}</dd><dt>Trades</dt><dd>${inside.length}</dd>
-      <dt>Theses right</dt><dd>${right + wrong ? `${right} of ${right + wrong} judged` : 'None judged yet'}</dd></dl>
+      <dt>Its own verdicts</dt><dd>${verdicts || 'None yet'}</dd></dl>
     ${review ? raceReviewText(review, RACE_QUARTER_PARTS) : ''}</section>`;
 }
 
