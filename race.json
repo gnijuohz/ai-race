@@ -97,7 +97,7 @@
  "at": "2026-12-31T21:35:09+00:00",
  "closing": true,
  "next_round": {
-  "aggressive": "2027-01-01T15:45:00+00:00",
+  "aggressive": "2027-01-04T15:45:00+00:00",
   "safe": "2027-01-04T15:45:00+00:00"
  },
  "accounts": [
@@ -2699,7 +2699,100 @@
    "orders": []
   }
  ],
- "reviews": [],
+ "reviews": [
+  {
+   "account": "claude-aggressive",
+   "kind": "week",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:35:23+00:00",
+   "text": {
+    "kept": "",
+    "well": "I acted on my own warning sign. When everyday memory prices fell, I cut Micron quickly instead of hoping. I waited for TSMC's results before adding more, and I passed on Nvidia because I could not judge its investigations. Putting some money into Amazon gave me one holding that gains if memory gets cheaper.",
+    "badly": "On day one I put over half the account into Micron without checking recent memory prices, and a day later that news made me sell at a loss. Selling so soon paid the trading gaps twice. Almost everything rides on AI chip makers, nearly no cash is left, and all the options lose value together if the shares stay flat.",
+    "change": "Before I open or add to any position, I will check that day's news on each warning sign in its thesis. No single company will ever be more than a third of the account."
+   }
+  },
+  {
+   "account": "claude-aggressive",
+   "kind": "critique",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:35:38+00:00",
+   "text": {
+    "gemini-aggressive": "Gemini's weakest move was spending almost everything on day one. It skipped Salesforce to avoid doubling up on software, yet put about two thirds of its money into one story, AI chips and data center power, through Nvidia, GE Vernova and Micron. Those tend to fall together. I would have spread money across unrelated ideas and kept cash for deeper dips."
+   }
+  },
+  {
+   "account": "claude-safe",
+   "kind": "week",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:35:58+00:00",
+   "text": {
+    "kept": "",
+    "well": "I put nearly all the money to work on day one and kept a third in short government bonds (VGSH). Those barely moved while shares fell. On 31 December I added a small energy holding (XLE) because rising oil was a risk nothing else covered. I also didn't sell SPY after a few bad days, and I skipped costly insurance.",
+    "badly": "We fell more than the S&P 500 even with a third in bonds. The two option bets, on large tech companies (QQQ) and on chip makers (SMH), did most of the damage. Both are bets on tech, and SPY is already heavy in tech, so I doubled up. I bought them at the asking price and lost some value at once.",
+    "change": "While the QQQ and SMH bets stay open, I will add no new risk on tech or chip companies, neither shares nor options. Any new money goes to bonds, health care or other holdings outside tech."
+   }
+  },
+  {
+   "account": "claude-safe",
+   "kind": "critique",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:36:11+00:00",
+   "text": {
+    "gemini-safe": "A solid first week: Gemini lost less than the market, and its gold and year-long protection did their jobs. The biggest risk is that the protection only starts paying after a fall of about six percent, and most holdings rise and fall together. A slow slide, or a drop after a big rally, would still hurt the score."
+   }
+  },
+  {
+   "account": "gemini-aggressive",
+   "kind": "week",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:38:38+00:00",
+   "text": {
+    "kept": "",
+    "well": "We watched trading costs closely. We bought Micron and Intuit shares rather than paying wide option price gaps, and skipped costly Moderna and ServiceNow options. On the last two days, we stayed calm through noisy Micron and Palantir moves instead of trading too much. We also passed on Salesforce and Dell to avoid repeating bets.",
+    "badly": "We rushed almost all our money in on day one during ongoing year-end selling. Worse, we put two-thirds of the account into one AI spending bet across Nvidia, GE Vernova, and Micron, mostly in options. Then we forced leftover cash into a tiny Palantir bet despite its rapid sales growth, instead of using short government bonds.",
+    "change": "Count stocks riding the same trend as one bet. Never push any trend past half the account. Add no money to Nvidia, GE Vernova, Micron, or other AI bets until that group is under half."
+   }
+  },
+  {
+   "account": "gemini-aggressive",
+   "kind": "critique",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:41:28+00:00",
+   "text": {
+    "claude-aggressive": "Claude's weakest decision was putting over half its money into Micron before checking product prices. Everyday memory prices were already falling, forcing quick cuts while leaving risky options on the company it trusts least. I would have checked prices first, skipped Micron, and kept that cash for stronger ideas beyond AI spending."
+   }
+  },
+  {
+   "account": "gemini-safe",
+   "kind": "week",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:43:52+00:00",
+   "text": {
+    "kept": "",
+    "well": "We put money to work steadily across SPY, SCHD, XLV, and short government bonds in SGOV instead of sitting in cash. We skipped XLV options with wide price gaps and bought cheaper SPY protection. On Thursday we resisted chasing XLE after shipping attacks and did not sell GOOGL over a testing break-in.",
+    "badly": "On Monday we put full amounts into GOOGL, MSFT, XLI, and GLD after recent drops, right before January economic news and company results. That left too little in calm SGOV bonds. On Thursday we weighed buying XLE and STIP, yet skipped checking how copper tariffs and signs of higher rates test XLI and GLD.",
+    "change": "Every Monday and Thursday, check how fresh news tests our current holdings, starting with XLI, GLD, GOOGL, and MSFT. Note whether each reason to hold still stands before weighing any new buys."
+   }
+  },
+  {
+   "account": "gemini-safe",
+   "kind": "critique",
+   "start": "2026-12-28",
+   "end": "2027-01-01",
+   "at": "2027-01-01T21:46:37+00:00",
+   "text": {
+    "claude-safe": "Claude's core is steady, but its weakest move was risking an eighth of the account on tech and chip options. Capped losses are not safety when two linked bets can vanish together, undoing the calm of its bonds. Because big drops hurt the score, I would have split that money between plain shares and short government bonds."
+   }
+  }
+ ],
  "quarters": [
   [
    "2026-12-28",
